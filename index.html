@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Presensi OSIS Pro</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: linear-gradient(to right, #4facfe, #00f2fe);
+            text-align: center;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            margin: 20px auto;
+            width: 90%;
+            max-width: 500px;
+            border-radius: 10px;
+        }
+
+        input, select, button {
+            padding: 10px;
+            margin: 5px;
+            width: 90%;
+        }
+
+        button {
+            background: #4facfe;
+            color: white;
+            border: none;
+        }
+
+        video, canvas, img {
+            width: 100%;
+            border-radius: 10px;
+        }
+
+        table {
+            width: 95%;
+            margin: auto;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+        }
+
+        th {
+            background: #4facfe;
+            color: white;
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="loginPage" class="card">
+    <h2>Login OSIS</h2>
+    <input type="text" id="username" placeholder="Username">
+    <input type="password" id="password" placeholder="Password">
+    <button onclick="login()">Login</button>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none;">
+
+<div class="card">
+    <h2>Presensi OSIS</h2>
+    <p id="tanggal"></p>
+
+<select id="nama">
+    <option value=""> Pilih Nama </option>
+    <option>Achmad Raffi Nur Afandi</option>
+    <option>Ahmad Rizky</option>
+    <option>Andika Wahyu Pratama</option>
+    <option>Anindya Sekar  Hariyanto</option>
+    <option>Annisa Choiriyah</option>
+    <option>Alifya Ramadani</option>
+    <option>Bilqiis Aqila Fa'atin</option>
+    <option>Denista Vita Cahyani</option>
+    <option>Dio Fikri Setiawan</option>
+    <option>Dwi Agung Wicaksono</option>
+    <option>Echa Arnelita Putri</option>
+    <option>Elena Veronika Cesava</option>
+    <option>Fara Ristariani</option>
+    <option>Fransina Aduari</option>
+    <option>Hernada Freya Embun Aurora</option>
+    <option>Halistania  Tsalsyabila</option>
+    <option>Indra Ahmad Lesmana</option>
+    <option>Karina Dwi Novita Sari</option>
+    <option>Lintang Azzilizani</option>
+    <option>Ludpi Nur Cahyati</option>
+    <option>Muhammad Efal Febrian</option>
+    <option>Marshya Adinda Syifara</option>
+    <option>Nafiiza Auryna Gita</option>
+    <option>Naihatd Amauri Nuryan</option>
+    <option>Narendra Arno Restu Pratama</option>
+    <option>Oktavia Riswandari</optio>
+    <option>Patrisia Theodora Kagiye</option>
+    <option>Putri Nizar Purwaningsih</option>
+    <option>Rafa Ardian Saputra</option>
+    <Option>Rashya Virilding Pratama</Option>
+    <option>Rita Selviana Saputri</option>
+    <option>Rizky Destara Nual Pratama</option>
+    <option>Rolen Lutvita Sari</option>
+    <option>Sevi Auliya Kunti</option>
+    <option>Silvina Febrilia Geofani</option>
+    <option>Suci Putri Rahmawati</option>
+</select>
+
+    <select id="jabatan">
+        <option>Ketua</option>
+        <option>Wakil Ketua</option>
+        <option>Sekretaris</option>
+        <option>Bendahara</option>
+        <option>Anggota</option>
+    </select>
+
+    <select id="status">
+        <option>Hadir</option>
+        <option>Izin</option>
+        <option>Alfa</option>
+    </select>
+
+    <video id="video" autoplay></video>
+    <button onclick="ambilFoto()">Ambil Foto</button>
+    <canvas id="canvas" style="display:none;"></canvas>
+
+    <button onclick="tambah()">Absen</button>
+    <button onclick="logout()">Logout</button>
+</div>
+
+<table>
+<tr>
+<th>No</th>
+<th>Nama</th>
+<th>Jabatan</th>
+<th>Status</th>
+<th>Tanggal</th>
+<th>Foto</th>
+</tr>
+<tbody id="tabel"></tbody>
+</table>
+
+</div>
+
+<script>
+// DATA USER (multi user)
+let users = [
+    {username: "admin", password: "12345", role: "admin"},
+    {username: "osis1", password: "123", role: "user"},
+    {username: "osis2", password: "123", role: "user"}
+];
+
+let currentUser = null;
+
+let data = JSON.parse(localStorage.getItem("presensi")) || [];
+let no = data.length + 1;
+
+// tanggal
+let now = new Date();
+let hari = now.getDay();
+let jam = now.getHours();
+let menit = now.getMinutes();
+let hariIni = now.toLocaleDateString();
+document.getElementById("tanggal").innerText = "Tanggal: " + hariIni;
+
+// kamera
+let video = document.getElementById("video");
+
+navigator.mediaDevices.getUserMedia({ video: true })
+.then(stream => video.srcObject = stream);
+
+// LOGIN
+function login() {
+    let u = username.value;
+    let p = password.value;
+
+    let found = users.find(x => x.username === u && x.password === p);
+
+    if(found) {
+        currentUser = found;
+        loginPage.style.display = "none";
+        app.style.display = "block";
+        tampilkan();
+    } else {
+        alert("Login gagal!");
+    }
+}
+
+// LOGOUT
+function logout() {
+    location.reload();
+}
+
+// AMBIL FOTO DARI KAMERA
+let fotoData = "";
+
+function ambilFoto() {
+    let canvas = document.getElementById("canvas");
+    let ctx = canvas.getContext("2d");
+
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+
+    ctx.drawImage(video, 0, 0);
+
+    fotoData = canvas.toDataURL("image/png");
+
+    alert("Foto berhasil diambil!");
+}
+
+// CEK WAKTU
+function cekWaktu() {
+    let batasJam, batasMenit;
+
+    if(hari === 1 || hari === 2 || hari === 5) {
+        batasJam = 6; batasMenit = 25;
+    } else if(hari === 3 || hari === 4) {
+        batasJam = 6; batasMenit = 15;
+    } else {
+        return true;
+    }
+
+    if(jam < batasJam) return true;
+    if(jam === batasJam && menit <= batasMenit) return true;
+
+    return false;
+}
+
+// TAMBAH DATA
+function tambah() {
+
+    if(!cekWaktu()) {
+        alert("Waktu absen sudah lewat!");
+        return;
+    }
+
+    let nama = document.getElementById("nama").value;
+    let jabatan = jabatan.value;
+    let status = status.value;
+
+    if(nama === "" || fotoData === "") {
+        alert("Nama dan foto wajib!");
+        return;
+    }
+
+    let item = {
+        no: no++,
+        nama,
+        jabatan,
+        status,
+        tanggal: hariIni,
+        foto: fotoData,
+        user: currentUser.username
+    };
+
+    data.push(item);
+    localStorage.setItem("presensi", JSON.stringify(data));
+
+    tampilkan();
+    fotoData = "";
+}
+
+// TAMPILKAN
+function tampilkan() {
+    let tabel = document.getElementById("tabel");
+    tabel.innerHTML = "";
+
+    data.forEach(d => {
+        let row = tabel.insertRow();
+        row.insertCell(0).innerText = d.no;
+        row.insertCell(1).innerText = d.nama;
+        row.insertCell(2).innerText = d.jabatan;
+        row.insertCell(3).innerText = d.status;
+        row.insertCell(4).innerText = d.tanggal;
+
+        let img = document.createElement("img");
+        img.src = d.foto;
+        row.insertCell(5).appendChild(img);
+    });
+}
+</script>
+
+</body>
+</html>
